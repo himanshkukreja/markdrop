@@ -1,0 +1,77 @@
+name: bundle-size
+
+# One-off (2026-12-11): what's inside the website Worker (5.78 MiB gzip vs the free plan's 3 MiB). Builds exactly
+# like cf-deploy, dry-runs with an esbuild metafile and uploads it. Deploys nothing.
+on:
+  push:
+    branches: [chore/bundle-size]
+    paths: [".github/workflows/bundle-size.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      WENV: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Target
+        id: target
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = production ]; then
+            { echo "WENV="; echo "CACHE_BUCKET=markdrop-web-cache-prod"; } >> "$GITHUB_ENV"
+          else
+            { echo "WENV=--env staging"; echo "CACHE_BUCKET=markdrop-web-cache"; } >> "$GITHUB_ENV"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Target: $TARGET" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Production env from Vercel (build env + Worker secrets)
+        env:
+          EXTRA_MARKDROP_INTERNAL_SECRET: ${{ secrets.MARKDROP_INTERNAL_SECRET }}
+        run: |
+          set -euo pipefail
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          node scripts/cf/env-from-vercel.mjs .vercel/.env.production.local "$RUNNER_TEMP/worker-secrets.json"
+          rm -f .vercel/.env.production.local
+
+      - name: Build (OpenNext) + ASCII-only handler + _headers
+        run: |
+          set -euo pipefail
+          MARKDROP_BUILD_ID="cf-${GITHUB_SHA::12}" npm run cf:build
+
+      - name: Size and encoding check
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/cf-dist" --metafile "$RUNNER_TEMP/meta.json" $WENV | grep -E "Total Upload" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/cf/check-bundle.mjs "$RUNNER_TEMP/cf-dist" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Biggest inputs
+        run: |
+          node -e 'const m=require(process.env.RUNNER_TEMP+"/meta.json");const o=Object.values(m.outputs)[0];const ins=Object.entries(o.inputs).map(([k,v])=>[k,v.bytesInOutput]).sort((a,b)=>b[1]-a[1]);let t=0;for(const [,b] of ins)t+=b;console.log("total bytes in output",t);for(const [k,b] of ins.slice(0,60))console.log((b/1024).toFixed(0).padStart(8),"KiB",k)' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker-meta
+          path: ${{ runner.temp }}/meta.json
