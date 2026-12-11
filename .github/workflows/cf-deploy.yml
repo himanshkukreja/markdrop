@@ -105,6 +105,20 @@ jobs:
           set -o pipefail
           npx wrangler deploy $WENV | tee "$RUNNER_TEMP/deploy.log" | grep -vE "^\s*$" | tail -20
 
+      - name: Smoke check (the site, docs and a guide site answer)
+        if: env.TARGET == 'production'
+        working-directory: .
+        run: |
+          set -u
+          sleep 20
+          bad=0
+          for u in https://www.markdrop.in/ https://docs.markdrop.in/ https://guides.markdrop.in/ https://markdrop-guides-test.guides.markdrop.in/; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 30 "$u" || echo 000)
+            echo "$c $u" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$c" = 200 ] || bad=1
+          done
+          exit $bad
+
       - name: Worker secrets
         run: |
           set -o pipefail
