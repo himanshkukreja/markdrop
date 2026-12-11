@@ -469,7 +469,8 @@ TEAMS_TOOLS = [
              "required": ["workspace", "team"]},
          output_schema=_out({"team": _O}), annotations=_ann(False, False, True), handler=update_team),
     Tool(name="add_team_members", title="Add people to a team", writes=True, scope=WRITE,
-         description="Add workspace members to a team (its leads and workspace admins). people: names, emails or ids.",
+         description=("Add workspace members to a team (its leads and workspace admins). people: names, emails or ids. "
+                      "Anyone in the workspace may join an open team themselves: people [\"me\"]."),
          input_schema={"type": "object", "properties": {"workspace": _WS, "team": _TEAM, "people": _LIST},
                        "required": ["workspace", "team", "people"]},
          output_schema=_out({"member_count": {"type": "integer"}}), annotations=_ann(False, False, True), handler=add_team_members),

@@ -58,3 +58,7 @@ The list shows each token's **Name**, the start of the **Token**, when it was **
 ![The API tokens list with Nightly report, VS Code and My laptop, the start of each token, their Created and Last used dates, and the row menu of Nightly report open showing Revoke.](/docs-assets/account/api-tokens/tokens-list.webp)
 
 To revoke one, open its menu and choose **Revoke**, then **Revoke token**. Anything using it stops working at once; a VS Code extension using it stops syncing. This can't be undone. Create a new token if you need one again.
+
+## From your AI assistant
+
+An AI app connected over the [hosted MCP server](/ai/hosted-mcp) can list your tokens (`list_api_tokens`: names and dates, never the secret) and revoke one (`revoke_api_token`, after asking you). It can't create a token: that only happens here, where the secret is shown once.

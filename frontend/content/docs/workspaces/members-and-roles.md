@@ -84,6 +84,10 @@ They become the owner right away, and you become an admin. Files, links, grants 
 
 Everyone in the workspace can open its settings, but only admins change them. Controls that need the Admin role, such as **Privacy**, **Invite people**, **New items start as**, the workspace's names, **Add a domain**, **Add to Slack** and the Slack **Meetings channel**, don't respond, and pointing at one or tabbing to it shows "Admins only". Row menus with admin actions, like the one on a person or a domain, don't show at all. Members see which domains the workspace has and whether each one is live, but not the DNS records behind them. On the **Integrations** tab, everyone can link their own Slack account and choose which direct messages they get.
 
+## From your AI assistant
+
+An AI app connected over the [hosted MCP server](/ai/hosted-mcp) has the same rules: `invite_to_workspace`, `update_workspace_member` (change a role, remove someone, leave, withdraw an invitation) and, for the owner, `transfer_workspace`, which asks you first. See [MCP tools](/ai/tools#workspaces-and-folders).
+
 ## Related
 
 ::::cards

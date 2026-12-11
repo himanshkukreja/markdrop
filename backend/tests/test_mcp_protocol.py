@@ -193,6 +193,12 @@ class Transport(McpTestCase):
             # Running a workspace and auditing access (mcp/workspace_admin_tools.py); meetings and teams admin.
             "get_workspace", "update_workspace", "invite_to_workspace", "update_workspace_member", "get_document_access",
             "update_meeting", "delete_meeting", "update_project", "delete_team",
+            # Workspace setup, invitation links and domains (mcp/workspace_setup_tools.py).
+            "create_workspace", "delete_workspace", "transfer_workspace", "respond_to_invitation", "list_domains",
+            "add_domain", "verify_domain", "set_primary_domain", "remove_domain", "set_workspace_home",
+            # The account (mcp/account_tools.py) and content housekeeping (mcp/content_extra_tools.py).
+            "list_api_tokens", "revoke_api_token", "list_connected_apps", "disconnect_app", "update_my_account",
+            "list_recent", "list_backlinks", "delete_file_version", "update_page_template", "delete_page_template",
         # A video's captions (search and Ask read it by minute).
         "set_captions", "list_items", "person_card", "team_overview", "likely_done", "dismiss_likely_done",
         "what_changed", "who_knows"})
@@ -247,7 +253,7 @@ class Transport(McpTestCase):
     async def test_modern_tools_list_and_call(self):
         r = await self.modern("tools/list")
         self.assertEqual(r.json()["result"]["resultType"], "complete")
-        self.assertEqual(len(r.json()["result"]["tools"]), 204)
+        self.assertEqual(len(r.json()["result"]["tools"]), 224)
         r = await self.modern("tools/call", {"name": "list_documents", "arguments": {}})
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["result"]["resultType"], "complete")

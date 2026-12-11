@@ -71,6 +71,10 @@ Deleting a workspace removes its members, folders and domains. It doesn't delete
 Deleting a workspace can't be undone. If you only want to stop serving your domain for a while, detach the domain instead. See [Put your workspace on your own domain](/workspaces/custom-domain#take-a-domain-off-the-air).
 :::
 
+## From your AI assistant
+
+With the [hosted MCP server](/ai/hosted-mcp), an AI app can do this for you: `create_workspace` creates one, `respond_to_invitation` opens, accepts or declines an invitation link, and the owner can `delete_workspace` or `transfer_workspace`. Deleting and transferring only happen after the app asks you and calls again with `confirm: true`; deleting also needs the workspace's exact name. See [MCP tools](/ai/tools#workspaces-and-folders).
+
 ## Next steps
 
 ::::cards

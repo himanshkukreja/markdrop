@@ -117,7 +117,13 @@ INSTRUCTIONS = (
     "sign-in or team-memory changes with the user first). get_document_access says who can open an item and "
     "why; share_with_people with remove: true takes people's access off. move_to_folder moves many items at "
     "once (documents). Meetings: update_meeting (type, series, restricted, regenerate, remove_recording) and "
-    "delete_meeting; teams: update_team (leads), update_project, delete_team."
+    "delete_meeting; teams: update_team (leads), update_project, delete_team. "
+    "create_workspace makes a new workspace; delete_workspace and transfer_workspace (the owner), remove_domain, "
+    "revoke_api_token, disconnect_app, delete_file_version and delete_page_template refuse until called with "
+    "confirm: true: say what it does, get the user's yes, then call again. respond_to_invitation previews, accepts "
+    "or declines an invitation link. Custom domains: list_domains (with the DNS records for admins), add_domain, "
+    "verify_domain, set_primary_domain. The account: list_api_tokens (never secrets), list_connected_apps, "
+    "update_my_account, list_recent; set_workspace_home sets a workspace's default Home; list_backlinks."
 )
 # How long a client may reuse discovery and list results (envelope era).
 LIST_TTL_MS = 5 * 60 * 1000

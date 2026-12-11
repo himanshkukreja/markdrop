@@ -4481,6 +4481,18 @@ TOOLS += DASHBOARD_TOOLS
 from app.mcp.index_tools import INDEX_TOOLS  # noqa: E402
 
 TOOLS += INDEX_TOOLS
+# Creating, ending and handing over workspaces, invitation links, custom domains: app/mcp/workspace_setup_tools.py.
+from app.mcp.workspace_setup_tools import WORKSPACE_SETUP_TOOLS  # noqa: E402
+
+TOOLS += WORKSPACE_SETUP_TOOLS
+# The user's own account (API tokens, connected apps, name and emails, Recent): app/mcp/account_tools.py.
+from app.mcp.account_tools import ACCOUNT_TOOLS  # noqa: E402
+
+TOOLS += ACCOUNT_TOOLS
+# Backlinks, deleting a file version, managing saved page templates: app/mcp/content_extra_tools.py.
+from app.mcp.content_extra_tools import CONTENT_EXTRA_TOOLS  # noqa: E402
+
+TOOLS += CONTENT_EXTRA_TOOLS
 add_space(TOOLS)
 
 for _t in TOOLS:

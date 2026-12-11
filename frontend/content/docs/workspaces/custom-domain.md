@@ -178,6 +178,10 @@ Open the domain's menu:
 
 Documents keep working on markdrop.in either way.
 
+## From your AI assistant
+
+An AI app connected over the [hosted MCP server](/ai/hosted-mcp) can set up a domain with you: `add_domain` returns the DNS records to add, `verify_domain` checks them, `set_primary_domain` makes it the address, and `remove_domain` takes it away after asking you. `list_domains` shows each domain's state (and the records, for admins). The DNS records themselves you add at your DNS provider. See [MCP tools](/ai/tools#workspaces-and-folders).
+
 ## If it doesn't verify
 
 :::details[It says the TXT record wasn't found]

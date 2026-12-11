@@ -84,4 +84,4 @@ Your Home follows the workspace the sidebar shows. A different workspace has its
 
 ## From your AI assistant
 
-The [MCP tools](/ai/tools) `get_dashboard` and `set_dashboard` read and change your Home. For example: "Put my Sales meetings and the Sales backlog's follow-ups on my Markdrop Home" or "Reset my Home to the default".
+The [MCP tools](/ai/tools) `get_dashboard` and `set_dashboard` read and change your Home. Admins can set the workspace's default Home with `set_workspace_home`. For example: "Put my Sales meetings and the Sales backlog's follow-ups on my Markdrop Home" or "Reset my Home to the default".

@@ -32,6 +32,10 @@ Open the app's menu and choose **Disconnect**, then confirm. The app loses acces
 
 To use it again, connect it from the app and approve it on Markdrop again.
 
+## From your AI assistant
+
+`list_connected_apps` and `disconnect_app` do the same from an AI app connected over the [hosted MCP server](/ai/hosted-mcp). `disconnect_app` asks you first; disconnecting the app you're talking to ends its access.
+
 ## How long access lasts
 
 An app's access renews every hour on its own while you use it. If an app isn't used for 60 days, it has to connect again.
