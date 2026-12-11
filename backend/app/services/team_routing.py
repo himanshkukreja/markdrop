@@ -1,8 +1,12 @@
 """Meetings into teams, and the one-time guided review (Teams, CONTRACT §4.6-4.7).
 
 **Suggestions.** A team is suggested for a meeting when its members are half (or more) of the attendees
-who are workspace members — a company-wide meeting a few of its members attend stays company-wide; or when earlier meetings of
-the same series went to it. A mixed meeting goes to every matching team.
+who are workspace members and at least two of them are (one is enough on a call with outside guests) — a company-wide
+meeting a few of its members attend stays company-wide, and a one-person recording never decides; or when a person put earlier meetings of the same series in it
+and it holds most of the series' recent meetings. A mixed meeting goes to every matching team.
+
+Why so strict (2026-12-11): a one-attendee "Daily Syncup" went to a new team by attendees (1 of 1), and the series rule
+then pulled every later Daily Syncup in after it. An automatic placement never feeds the series rule now.
 
 **On import** the suggestions are applied at once (``routing.state = "auto"``) — before the summary is
 written and before anything is posted — so a team's meeting never sits company-wide waiting for someone
@@ -20,6 +24,7 @@ from app.services import teams as T
 
 REVIEW_MAX = 200
 SERIES_LOOKBACK = 20
+MIN_ATTENDEE_MATCH = 2      # members of the team among the attendees before attendees can route a meeting
 
 # Teams the importer picked (the import routes set it around the import call); None: suggest.
 chosen: contextvars.ContextVar[tuple[list[str], list[str]] | None] = contextvars.ContextVar("team_routing_chosen", default=None)
@@ -43,18 +48,32 @@ async def suggest(db: AsyncIOMotorDatabase, workspace_id: str, row: dict, teams:
     out: dict[str, dict] = {}
     for t in teams:
         matched = len(members & set(t.get("member_ids") or []))
-        if matched and matched * 2 >= len(members):
+        # One member is enough only with outside guests on the call (a rep's customer call); alone, a single
+        # attendee is a solo or broken recording and never decides.
+        enough = matched >= MIN_ATTENDEE_MATCH or (matched == 1 and len(row.get("attendees") or []) > len(members))
+        if enough and matched * 2 >= len(members):
             out[str(t["_id"])] = {"team_id": str(t["_id"]), "name": t.get("name"), "reason": "attendees", "matched": matched}
     series = (row.get("series") or "").strip()
     if series:
-        q = {"workspace_id": workspace_id, "series": series, "team_ids": {"$exists": True}}
+        # The series' recent meetings (company-wide ones count too). A team is suggested only when a person put a
+        # meeting of the series in it (routing confirmed, or chosen at import) and it holds more than half of them —
+        # so neither an automatic placement nor one stray meeting can capture a whole series.
+        q = {"workspace_id": workspace_id, "series": series}
         if row.get("_id") is not None:
             q["_id"] = {"$ne": row["_id"]}
         names = {str(t["_id"]): t.get("name") for t in teams}
-        async for r in db["meetings"].find(q, {"team_ids": 1}).sort("date", -1).limit(SERIES_LOOKBACK):
+        recent = await db["meetings"].find(q, {"team_ids": 1, "routing": 1}).sort("date", -1).limit(SERIES_LOOKBACK) \
+            .to_list(length=SERIES_LOOKBACK)
+        held: dict[str, int] = {}
+        by_person: set[str] = set()
+        for r in recent:
             for tid in r.get("team_ids") or []:
-                if tid in names and tid not in out:
-                    out[tid] = {"team_id": tid, "name": names[tid], "reason": "series", "matched": 0}
+                held[tid] = held.get(tid, 0) + 1
+                if (r.get("routing") or {}).get("state") != "auto":
+                    by_person.add(tid)
+        for tid, n in held.items():
+            if tid in names and tid not in out and tid in by_person and n * 2 > len(recent):
+                out[tid] = {"team_id": tid, "name": names[tid], "reason": "series", "matched": 0}
     return sorted(out.values(), key=lambda s: (s["reason"] != "series", -s["matched"], (s["name"] or "").casefold()))
 
 

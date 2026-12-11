@@ -8,7 +8,7 @@ matrix (tests/test_teams.py) are unchanged.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
 
@@ -165,6 +165,48 @@ class General(TeamsWorld):
         off = sug[0]["team_id"]
         await self.db["teams"].update_one({"_id": ObjectId(off)}, {"$set": {"meetings_by_attendees": False}})
         self.assertNotIn(off, {s["team_id"] for s in await team_routing.suggest(self.db, self.W, row)})
+
+    async def _a_team_and_member(self):
+        for t in await self.db["teams"].find({"workspace_id": self.W, "general": {"$ne": True}}).to_list(50):
+            for who, uid in self.uid.items():
+                if uid in (t.get("member_ids") or []):
+                    return str(t["_id"]), uid
+        self.fail("no team with a member")
+
+    async def test_a_one_person_recording_never_routes_by_attendees(self):
+        # 2026-12-11: a one-attendee "Daily Syncup" (a team member) went to that team (1 of 1).
+        tid, uid = await self._a_team_and_member()
+        alone = await team_routing.suggest(self.db, self.W, {"attendees": [{"user_id": uid, "name": "A"}]})
+        self.assertNotIn(tid, {s["team_id"] for s in alone})
+        # One member with outside guests (a rep's customer call) still routes.
+        guests = await team_routing.suggest(self.db, self.W, {"attendees": [{"user_id": uid, "name": "A"}, {"name": "Client"}]})
+        self.assertIn(tid, {s["team_id"] for s in guests})
+
+    async def test_series_follows_only_a_person_and_a_majority(self):
+        tid, _ = await self._a_team_and_member()
+        base = T.now_utc()
+        async def put(i, team_ids, state):
+            row = {"workspace_id": self.W, "series": "Daily Syncup", "title": "Daily Syncup",
+                   "date": (base - timedelta(days=i)).date().isoformat(), "team_ids": team_ids}
+            if state:
+                row["routing"] = {"state": state}
+            await self.db["meetings"].insert_one(row)
+        await self.db["meetings"].delete_many({"workspace_id": self.W, "series": "Daily Syncup"})
+        new = {"series": "Daily Syncup", "attendees": []}
+        # Company-wide history, then automatic placements in the team: never pulled in by the series.
+        for i in range(4, 10):
+            await put(i, [], None)
+        for i in range(0, 4):
+            await put(i, [tid], "auto")
+        self.assertNotIn(tid, {s["team_id"] for s in await team_routing.suggest(self.db, self.W, new)})
+        # A person put them there, but most of the series is still company-wide: no.
+        await self.db["meetings"].update_many({"workspace_id": self.W, "series": "Daily Syncup", "team_ids": tid},
+                                              {"$set": {"routing.state": "confirmed"}})
+        self.assertNotIn(tid, {s["team_id"] for s in await team_routing.suggest(self.db, self.W, new)})
+        # Most of the series in the team, placed by a person: the next one follows.
+        await self.db["meetings"].update_many({"workspace_id": self.W, "series": "Daily Syncup"},
+                                              {"$set": {"team_ids": [tid], "routing.state": "confirmed"}})
+        self.assertIn(tid, {s["team_id"] for s in await team_routing.suggest(self.db, self.W, new)})
 
 
 class Favorites(TeamsWorld):
